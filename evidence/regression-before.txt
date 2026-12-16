@@ -41,8 +41,8 @@ ______________________ test_invalid_plan_does_not_analyze ______________________
                 'repo_name': 'fixture', 'issue_title': 'test', 'errors': []})
 >       analyzer.assert_not_awaited()
 
-../issueops-before-tests/test_regressions.py:38: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../issueops-before-tests/test_regressions.py:38:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AsyncMock id='4495808144'>
 

@@ -19,5 +19,3 @@ def test_detector_is_grounded_in_actual_ast():
     match = detect_last_item_index(ORIGINAL, 'app.py', 'last element IndexError')
     assert match.find_snippet == 'items[len(items)]'
     assert match.replace_with == 'items[-1]'
-
-

@@ -84,10 +84,11 @@ async def ready():
 
 
 def _verify_signature(payload, signature_header):
-    if not settings.github_webhook_secret:
+    if not settings.github_webhook_secret.strip():
         raise HTTPException(503, 'Webhook signing is not configured')
     expected = 'sha256=' + hmac.new(settings.github_webhook_secret.encode(), payload, hashlib.sha256).hexdigest()
-    if not signature_header or not hmac.compare_digest(expected, signature_header):
+    if (not signature_header or not re.fullmatch(r"sha256=[0-9a-f]{64}", signature_header)
+            or not hmac.compare_digest(expected, signature_header)):
         raise HTTPException(401, 'Invalid or missing signature')
 
 
@@ -104,7 +105,7 @@ async def github_webhook(request: Request, x_github_event: str | None = Header(d
     _verify_signature(raw, x_hub_signature_256)
     try:
         data = json.loads(raw)
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, RecursionError):
         raise HTTPException(400, 'Malformed JSON') from None
     if not isinstance(data, dict):
         raise HTTPException(422, 'Expected JSON object')

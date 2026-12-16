@@ -64,4 +64,3 @@ async def serve(store):
     while True:
         if not await process_one(store):
             await asyncio.sleep(settings.worker_poll_seconds)
-

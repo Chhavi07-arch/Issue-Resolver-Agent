@@ -68,3 +68,21 @@ def test_lifespan_startup_health_and_readiness():
     with TestClient(app) as client:
         assert client.get('/health').json()['status'] == 'ok'
         assert client.get('/ready').status_code == 200
+
+
+async def test_excessive_json_nesting_returns_client_error():
+    raw = b'[' * 2000 + b']' * 2000
+    signature = 'sha256=' + hmac.new(b'test-only-secret', raw, hashlib.sha256).hexdigest()
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
+                                 base_url='http://test') as client:
+        response = await client.post('/webhook/github', content=raw,
+            headers={'X-GitHub-Event': 'issues', 'X-Hub-Signature-256': signature})
+    assert response.status_code == 400
+
+
+def test_non_ascii_signature_rejected_as_auth_error():
+    from fastapi import HTTPException
+    from issueops.app.main import _verify_signature
+    with pytest.raises(HTTPException) as error:
+        _verify_signature(b'{}', 'sha256=\u00e9')
+    assert error.value.status_code == 401

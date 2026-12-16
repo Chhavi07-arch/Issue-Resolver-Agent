@@ -3,7 +3,6 @@
 import logging
 from typing import Any
 
-from issueops.config.settings import settings
 
 logger = logging.getLogger(__name__)
 

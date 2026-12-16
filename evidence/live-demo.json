@@ -1,0 +1,89 @@
+{
+  "evidence_type": "LIVE GitHub, DETERMINISTIC diagnosis (no LLM); LOCAL signed ASGI webhook replay",
+  "issue_url": "https://github.com/Chhavi07-arch/issueops-sandbox/issues/14",
+  "demo_base_branch": "demo/reliability-fixture-20261216-135614",
+  "demo_base_url": "https://github.com/Chhavi07-arch/issueops-sandbox/tree/demo/reliability-fixture-20261216-135614",
+  "run_report": {
+    "run_id": "0d5e0a165d324fc2ad1be6b6cf47eea7",
+    "delivery_id": "live-demo-20261216-135614",
+    "status": "succeeded",
+    "attempts": 1,
+    "stage": "completed",
+    "dry_run": false,
+    "error": null,
+    "diagnosis_source": "deterministic",
+    "validation": {
+      "app.py": {
+        "passed": true,
+        "method": "python_ast",
+        "detail": "Syntax passed; behavioral correctness unverified",
+        "outcome": "passed"
+      }
+    },
+    "pr_url": "https://github.com/Chhavi07-arch/issueops-sandbox/pull/15",
+    "issue_comment_url": "https://github.com/Chhavi07-arch/issueops-sandbox/issues/14#issuecomment-7773114332",
+    "events": [
+      {
+        "stage": "plan",
+        "outcome": "planned",
+        "category": null,
+        "timestamp": 1797429382.875227
+      },
+      {
+        "stage": "analyze_issue",
+        "outcome": "analyzed",
+        "category": null,
+        "timestamp": 1797429382.878197
+      },
+      {
+        "stage": "gather_repo_context",
+        "outcome": "repo_context_gathered",
+        "category": null,
+        "timestamp": 1797429386.435979
+      },
+      {
+        "stage": "debug_root_cause",
+        "outcome": "debugged",
+        "category": null,
+        "timestamp": 1797429386.444167
+      },
+      {
+        "stage": "generate_fix_and_pr",
+        "outcome": "completed",
+        "category": null,
+        "timestamp": 1797429396.952798
+      },
+      {
+        "stage": "complete",
+        "outcome": "succeeded",
+        "category": null,
+        "timestamp": 1797429396.9575229
+      }
+    ]
+  },
+  "duplicate_response": {
+    "status": "duplicate",
+    "run_id": "0d5e0a165d324fc2ad1be6b6cf47eea7"
+  },
+  "diagnosis": {
+    "root_cause": "items[len(items)] indexes one past the last valid element; use negative indexing. Empty sequences still raise IndexError. This is a syntax-grounded proposal for review.",
+    "confidence": 0.85,
+    "suggested_fix_approach": "Use negative indexing for the last item.",
+    "escalate": false,
+    "reasoning": "Deterministic: AST last-item index rule; no model call.",
+    "relevant_files": [
+      "app.py"
+    ],
+    "suspected_symbols": [],
+    "repair_strategy": "Replace the out-of-range len index with -1, preserving empty-input IndexError.",
+    "diagnosis_confidence": 0.85,
+    "source": "deterministic"
+  },
+  "diffs": {
+    "app.py": "--- a/app.py\n+++ b/app.py\n@@ -1,3 +1,3 @@\n def get_last(items):\n     \"\"\"Return the last element; empty input raises IndexError.\"\"\"\n-    return items[len(items)]\n+    return items[-1]\n"
+  },
+  "main_modified": false,
+  "main_before_sha": "843ce93d6dc852dfa42bcd3f7d890e2f741b9654",
+  "main_after_sha": "843ce93d6dc852dfa42bcd3f7d890e2f741b9654",
+  "hosted_webhook_verified": false
+}

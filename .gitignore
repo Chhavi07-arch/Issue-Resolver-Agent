@@ -79,4 +79,7 @@ logs/
 *.tmp
 *.bak
 .cache/
-PRODUCT.md
+
+*.sqlite3*
+*.db*
+*.worker.lock

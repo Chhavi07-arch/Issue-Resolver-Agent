@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from issueops.config.settings import settings
+from issueops.tools.bug_detectors import detect_last_item_index
 from issueops.schemas.debug import DebugResult
 from issueops.tools.omium_tracing import checkpoint, trace
 from issueops.workflows.state import WorkflowState
@@ -103,6 +104,13 @@ def _debug_heuristic(state: WorkflowState) -> DebugResult:
 
     analysis = state.get("analysis") or {}
     repo_context = state.get("repo_context") or {}
+    for path, content in (repo_context.get("file_snippets") or {}).items():
+        match = detect_last_item_index(content, path, text)
+        if match:
+            return DebugResult(root_cause=match.description, confidence=match.confidence,
+                diagnosis_confidence=match.confidence, suggested_fix_approach="Use negative indexing for the last item.",
+                repair_strategy="Replace the out-of-range len index with -1, preserving empty-input IndexError.",
+                escalate=False, relevant_files=[path], reasoning="Deterministic: AST last-item index rule; no model call.")
     relevant_files = (
         analysis.get("suspected_files")
         or repo_context.get("relevant_files")
@@ -177,31 +185,24 @@ async def debug_root_cause(state: WorkflowState) -> dict[str, Any]:
                 "Debug: LLM success — confidence=%.2f escalate=%s",
                 result.confidence, result.escalate,
             )
-        except Exception as exc:
-            logger.warning("Debug: LLM failed (%s: %s), using heuristic fallback", type(exc).__name__, exc)
-            result = _debug_heuristic(state)
+        except Exception:
+            raise
     else:
         reason = "no API key" if not settings.llm_available else "disabled via flag"
         logger.info("Debug: skipping LLM (%s), using heuristics", reason)
         result = _debug_heuristic(state)
 
+    if source == "heuristic" and result.reasoning.startswith("Deterministic:"):
+        source = "deterministic"
+
     # Enforce threshold: force escalate=True when confidence is too low.
     if result.confidence < settings.confidence_threshold:
         result = result.model_copy(update={"escalate": True})
-    # Clear over-conservative escalation: if confidence is sufficient AND specific files
-    # are identified, trust the reasoning and allow the fix path to proceed.
-    elif result.escalate and result.confidence >= settings.confidence_threshold and result.relevant_files:
-        logger.info(
-            "Debug: clearing over-conservative escalate — confidence=%.2f files=%s",
-            result.confidence, result.relevant_files,
-        )
-        result = result.model_copy(update={"escalate": False})
-
     logger.info(
         "Debug: done — source=%s confidence=%.2f escalate=%s files=%d",
         source, result.confidence, result.escalate, len(result.relevant_files),
     )
 
-    outcome = {"debug_result": result.model_dump(), "current_step": "debugged"}
+    outcome = {"debug_result": {**result.model_dump(), "source": source}, "current_step": "debugged"}
     await checkpoint("after_debugging")
     return outcome

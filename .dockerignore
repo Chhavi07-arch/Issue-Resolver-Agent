@@ -1,0 +1,8 @@
+.env*
+.git
+.venv
+var
+__pycache__
+*.sqlite3*
+*.db*
+evidence

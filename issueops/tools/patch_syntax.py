@@ -25,7 +25,6 @@ import ast
 import logging
 import re
 import textwrap
-from typing import Optional
 
 from issueops.schemas.fix import FileEdit
 

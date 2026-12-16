@@ -1,0 +1,58 @@
+run=d0a40e4fde07486d9a95149a7c9d206a stage=github_get category=permission
+{
+  "evidence_type": "LOCAL, SIMULATED GitHub failures; no real network or model calls",
+  "duplicate_delivery": {
+    "first_created": true,
+    "second_created": false,
+    "same_run_id": true
+  },
+  "permission_failure": {
+    "run_id": "d0a40e4fde07486d9a95149a7c9d206a",
+    "delivery_id": "simulated-delivery",
+    "status": "failed",
+    "attempts": 1,
+    "stage": "analyzed",
+    "dry_run": true,
+    "error": {
+      "category": "permission",
+      "stage": "github_get",
+      "retryable": false,
+      "retry_after": 0,
+      "http_status": 403,
+      "guidance": "Grant the required repository permissions, then explicitly retry."
+    },
+    "diagnosis_source": null,
+    "validation": null,
+    "pr_url": null,
+    "issue_comment_url": null,
+    "events": [
+      {
+        "stage": "plan",
+        "outcome": "planned",
+        "category": null,
+        "timestamp": 1797429209.827829
+      },
+      {
+        "stage": "analyze_issue",
+        "outcome": "analyzed",
+        "category": null,
+        "timestamp": 1797429209.830324
+      },
+      {
+        "stage": "github_get",
+        "outcome": "failed",
+        "category": "permission",
+        "timestamp": 1797429209.835298
+      }
+    ]
+  },
+  "rejected_patch": {
+    "category": "patch_validation",
+    "stage": "final_verification",
+    "retryable": false,
+    "retry_after": 0,
+    "http_status": null,
+    "guidance": "Review the proposed patch and base snapshot; submit a new issue event after correction.",
+    "github_mutations": 0
+  }
+}

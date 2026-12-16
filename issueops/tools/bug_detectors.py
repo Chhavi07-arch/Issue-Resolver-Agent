@@ -18,6 +18,7 @@ Public API:
       → Optional[DetectorMatch]
 """
 
+import ast
 import logging
 import re
 from dataclasses import dataclass
@@ -773,9 +774,58 @@ def _detect_none_equality_python(
     return None
 
 
+def detect_last_item_index(content: str, path: str, context: str, symbols=None):
+    """Narrow AST rule for a simple function returning seq[len(seq)].
+
+    Requires an issue explicitly about retrieving the last item and an index error.
+    No execution, fuzzy matching, or inferred repository behavior.
+    """
+    text = context.lower()
+    if not _is_python(path) or "last" not in text or not any(
+        signal in text for signal in ("indexerror", "out of range", "off-by-one", "one past")
+    ):
+        return None
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return None
+    # Reject local/global shadowing of the builtin rather than guessing semantics.
+    for node in ast.walk(tree):
+        if ((isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and node.id == "len")
+            or (isinstance(node, ast.arg) and node.arg == "len")
+            or (isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name == "len")
+            or (isinstance(node, ast.alias) and (node.asname or node.name) == "len")):
+            return None
+    candidates = []
+    for function in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
+        body = function.body
+        if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+            body = body[1:]
+        if len(body) != 1 or not isinstance(body[0], ast.Return):
+            continue
+        value = body[0].value
+        if not isinstance(value, ast.Subscript) or not isinstance(value.value, ast.Name):
+            continue
+        call = value.slice
+        name = value.value.id
+        if (name not in {a.arg for a in function.args.args + function.args.posonlyargs}
+            or not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name)
+            or call.func.id != "len" or len(call.args) != 1 or call.keywords
+            or not isinstance(call.args[0], ast.Name) or call.args[0].id != name):
+            continue
+        snippet = ast.get_source_segment(content, value)
+        if snippet and content.count(snippet) == 1:
+            candidates.append(DetectorMatch(snippet, f"{name}[-1]", .85,
+                f"{name}[len({name})] indexes one past the last valid element; use negative indexing. "
+                "Empty sequences still raise IndexError. This is a syntax-grounded proposal for review.",
+                "last_item_index"))
+    return candidates[0] if len(candidates) == 1 else None
+
+
 # ─── Public API ───────────────────────────────────────────────────────────────
 
 _DETECTORS = [
+    detect_last_item_index,
     _detect_boxed_equality,
     _detect_cacheable_missing_user_key,
     _detect_mutable_default_arg,

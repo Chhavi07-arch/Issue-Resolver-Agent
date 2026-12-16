@@ -1,0 +1,4 @@
+All checks passed!
+2026-12-16 19:28:08,257 INFO httpx2 HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+2026-12-16 19:28:08,259 INFO httpx2 HTTP Request: GET http://testserver/ready "HTTP/1.1 503 Service Unavailable"
+PASS: application startup, health, fail-closed readiness, and shutdown

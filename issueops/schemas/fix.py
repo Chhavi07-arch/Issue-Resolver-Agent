@@ -1,6 +1,6 @@
 """Pydantic schemas for the Fix PR agent output."""
 
-from typing import List, Optional
+from typing import List
 
 from pydantic import BaseModel, Field
 

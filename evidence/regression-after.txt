@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- /Users/chhaviahlawat/tmp/neels-review/issueops-env/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/chhaviahlawat/tmp/neels-review/issueops-implementation
+configfile: pyproject.toml
+plugins: platformdirs-4.15.1, langsmith-0.17.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 3 items
+
+tests/test_original_regressions.py::test_missing_webhook_secret_fails_closed PASSED [ 33%]
+tests/test_original_regressions.py::test_malformed_signed_json_is_client_error PASSED [ 66%]
+tests/test_original_regressions.py::test_invalid_plan_does_not_analyze PASSED [100%]
+
+============================== 3 passed in 0.37s ===============================

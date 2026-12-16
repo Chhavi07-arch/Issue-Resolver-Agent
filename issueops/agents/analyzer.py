@@ -30,7 +30,7 @@ _CRITICAL_SIGNALS = {"crash", "critical", "production", "down", "outage", "data 
 # ---------------------------------------------------------------------------
 
 async def _analyze_with_llm(state: WorkflowState) -> IssueAnalysis:
-    from issueops.tools.llm import LLMError, generate_structured
+    from issueops.tools.llm import generate_structured
 
     template = _PROMPT_PATH.read_text()
     prompt = template.replace("{issue_title}", state["issue_title"]).replace(
@@ -125,9 +125,8 @@ async def analyze_issue(state: WorkflowState) -> dict[str, Any]:
                 analysis.issue_type.value, analysis.severity.value,
                 len(analysis.keywords), len(analysis.suspected_files),
             )
-        except Exception as exc:
-            logger.warning("Analyzer: LLM failed (%s: %s), using heuristic fallback", type(exc).__name__, exc)
-            analysis = _analyze_heuristic(state)
+        except Exception:
+            raise
     else:
         reason = "no API key" if not settings.llm_available else "disabled via flag"
         logger.info("Analyzer: skipping LLM (%s), using heuristics", reason)
@@ -139,6 +138,6 @@ async def analyze_issue(state: WorkflowState) -> dict[str, Any]:
         len(analysis.keywords), len(analysis.suspected_files), len(analysis.stack_traces),
     )
 
-    result = {"analysis": analysis.model_dump(), "current_step": "analyzed"}
+    result = {"analysis": {**analysis.model_dump(), "source": source}, "current_step": "analyzed"}
     await checkpoint("after_issue_parsing")
     return result

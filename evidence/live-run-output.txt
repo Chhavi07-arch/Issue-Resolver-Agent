@@ -1,0 +1,1 @@
+{'preflight_error': {'category': 'network', 'stage': 'model_request', 'retryable': True, 'retry_after': 0, 'http_status': None, 'guidance': 'Check connectivity; recovery reconciles remote effects before writing again.'}}

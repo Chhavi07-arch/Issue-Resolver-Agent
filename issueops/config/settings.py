@@ -1,11 +1,14 @@
 """Application settings loaded from environment variables."""
 
+import os
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=os.environ.get("ISSUEOPS_ENV_FILE", ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,
     )
@@ -40,12 +43,24 @@ class Settings(BaseSettings):
     # HTTP
     http_timeout: float = 20.0
 
+    target_base_branch: str = ""
+    allowed_repositories: str = ""
+    database_path: str = "var/issueops.sqlite3"
+    max_run_attempts: int = Field(default=3, ge=1, le=5)
+    http_attempts: int = Field(default=3, ge=1, le=5)
+    max_inline_backoff: float = Field(default=10, ge=0, le=60)
+    worker_poll_seconds: float = 1.0
+    disable_llm: bool = False
+
+    @property
+    def repo_allowlist(self) -> set[str]:
+        return {r.strip().lower() for r in self.allowed_repositories.split(",") if r.strip()}
+
     # Workflow tuning
     confidence_threshold: float = 0.6
     log_level: str = "INFO"
     default_base_branch: str = "main"
     live_writes_enabled: bool = False
-    allow_diagnosis_only_pr: bool = False
 
     @property
     def llm_available(self) -> bool:

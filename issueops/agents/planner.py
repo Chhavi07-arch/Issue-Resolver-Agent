@@ -17,9 +17,8 @@ async def plan(state: WorkflowState) -> dict[str, Any]:
 
     Does NOT perform issue analysis itself — only coordinates entry.
     """
-    # issue_id=0 is valid for synthetic tests; check strings for empty explicitly
-    missing = [f for f in _STR_FIELDS if not state.get(f)]
-    if state.get("issue_id") is None:
+    missing = [f for f in _STR_FIELDS if not isinstance(state.get(f), str) or not state[f].strip()]
+    if type(state.get("issue_id")) is not int or state["issue_id"] <= 0:
         missing.append("issue_id")
     if missing:
         logger.error("Planner: missing required fields: %s", missing)
@@ -28,11 +27,5 @@ async def plan(state: WorkflowState) -> dict[str, Any]:
             "errors": state.get("errors", []) + [f"Missing fields: {missing}"],
         }
 
-    logger.info(
-        "Planner: workflow started — issue #%s '%s' in %s/%s",
-        state["issue_id"],
-        state["issue_title"],
-        state["repo_owner"],
-        state["repo_name"],
-    )
+    logger.info("Planner: input valid")
     return {"current_step": "planned"}

@@ -43,7 +43,8 @@ def build_graph() -> StateGraph:
     graph.add_node("escalate_to_comment", escalate_to_comment)
 
     graph.add_edge(START, "plan")
-    graph.add_edge("plan", "analyze_issue")
+    graph.add_conditional_edges("plan", lambda state: "stop" if state.get("current_step") == "aborted" else "continue",
+                                {"stop": END, "continue": "analyze_issue"})
     graph.add_edge("analyze_issue", "gather_repo_context")
     graph.add_edge("gather_repo_context", "debug_root_cause")
     graph.add_conditional_edges(

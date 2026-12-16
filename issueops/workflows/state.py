@@ -26,6 +26,10 @@ class WorkflowState(TypedDict):
     errors: list[str]
     current_step: str
 
+    run_id: NotRequired[str]
+    store_path: NotRequired[str]
+    write_plan: NotRequired[dict[str, Any]]
+
     # Control flags
     disable_llm: NotRequired[bool]       # set True to force heuristic fallback (testing)
     dry_run_writes: NotRequired[bool]    # set True to skip GitHub write operations (local testing)

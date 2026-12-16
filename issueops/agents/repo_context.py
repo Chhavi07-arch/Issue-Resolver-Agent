@@ -15,6 +15,8 @@ import re
 from typing import Any
 
 from issueops.tools import github as gh
+from issueops.tools.errors import OperationError
+from issueops.tools.validated_patch import safe_path
 from issueops.tools.omium_tracing import checkpoint, trace
 from issueops.workflows.state import WorkflowState
 
@@ -376,10 +378,7 @@ def _select_files_from_tree(
 
     top = [p for _, p in scored[:max_files]]
     if top:
-        logger.info(
-            "RepoContext: tree scoring → top candidates (scores): %s",
-            [(p, round(s, 1)) for s, p in scored[:max_files]],
-        )
+        logger.info("repository_context: info")
     return top
 
 
@@ -660,8 +659,7 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
       2. Repo tree fetch → subsystem-aware file scoring
       3. Code search fallback (semantic patterns, then lexical keywords)
 
-    Any individual API failure is caught; partial=True is set if any step
-    fails but the workflow always continues.
+    Evidence is pinned to one immutable base commit. Retrieval failures stop the run.
     """
     owner = state["repo_owner"]
     repo = state["repo_name"]
@@ -669,7 +667,7 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
     suspected_files: list[str] = analysis.get("suspected_files") or []
     keywords: list[str] = analysis.get("keywords") or []
 
-    logger.info("RepoContext: starting for %s/%s", owner, repo)
+    logger.info("repository_context: info")
 
     file_snippets: dict[str, str] = {}
     code_search_results: list[dict[str, Any]] = []
@@ -713,27 +711,29 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
     keywords = augmented_keywords
 
     if subsystems:
-        logger.info("RepoContext: subsystems inferred — %s", subsystems)
+        logger.info("repository_context: info")
     if endpoint_entities:
-        logger.info("RepoContext: endpoint entities — %s", endpoint_entities)
+        logger.info("repository_context: info")
     if error_identifiers:
-        logger.info("RepoContext: error identifiers — %s", error_identifiers)
+        logger.info("repository_context: info")
 
     # ------------------------------------------------------------------
     # 2. Fetch repo file tree (single API call)
     # ------------------------------------------------------------------
+    from issueops.config.settings import settings
+    base_branch = settings.target_base_branch or await gh.get_default_branch(owner, repo)
+    base_sha = await gh.branch_sha(owner, repo, base_branch)
     tree_paths: list[str] = []
     framework: str | None = None
 
     try:
-        tree_paths = await gh.list_repo_tree(owner, repo)
+        tree_paths = await gh.list_repo_tree(owner, repo, ref=base_sha)
         framework = _detect_framework(tree_paths)
-        logger.info(
-            "RepoContext: tree fetched — %d paths, framework=%s",
-            len(tree_paths), framework,
-        )
+        logger.info("repository_context: info")
+    except OperationError:
+        raise
     except Exception as exc:
-        logger.warning("RepoContext: tree fetch failed (%s) — continuing without", exc)
+        logger.warning("repository_context: warning")
         agent_errors.append(f"tree fetch failed: {exc}")
 
     # ------------------------------------------------------------------
@@ -768,13 +768,13 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
         )
         if not already_covered:
             for query in _build_semantic_queries([top_sub], keywords)[:2]:
-                logger.info(
-                    "RepoContext: supplementary search for %s subsystem: %r", top_sub, query
-                )
+                logger.info("repository_context: info")
                 try:
                     hits = await gh.search_code(owner, repo, query, max_results=_MAX_SEARCH_HITS)
+                except OperationError:
+                    raise
                 except Exception as exc:
-                    logger.warning("RepoContext: supplementary search %r failed: %s", query, exc)
+                    logger.warning("repository_context: warning")
                     agent_errors.append(f"supplementary search failed ({query!r}): {exc}")
                     continue
                 if hits:
@@ -785,9 +785,7 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
                     ]
                     if new_paths:
                         target_files = new_paths[:2] + target_files  # prepend: annotation match is specific
-                        logger.info(
-                            "RepoContext: supplementary search prepended %s", new_paths[:2]
-                        )
+                        logger.info("repository_context: info")
                         break
 
     # Priority 2c: call-chain expansion — if we found a controller, also find its service/repo
@@ -796,7 +794,7 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
         for cf in chain_files:
             if cf not in target_files:
                 target_files.append(cf)
-                logger.info("RepoContext: call-chain expanded → %s", cf)
+                logger.info("repository_context: info")
             if len(target_files) >= _MAX_FILES + 1:  # +1 tolerance since debug agent caps at 2
                 break
 
@@ -805,20 +803,22 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
         all_queries = _build_semantic_queries(subsystems, keywords) + _build_fallback_queries(keywords)
 
         for query in all_queries:
-            logger.info("RepoContext: no files yet — trying code search %r", query)
+            logger.info("repository_context: info")
             try:
                 hits = await gh.search_code(owner, repo, query, max_results=_MAX_SEARCH_HITS)
+            except OperationError:
+                raise
             except Exception as exc:
-                logger.warning("RepoContext: search %r failed: %s", query, exc)
+                logger.warning("repository_context: warning")
                 agent_errors.append(f"code search failed ({query!r}): {exc}")
                 continue
 
             if not hits:
-                logger.info("RepoContext: search %r → 0 hits", query)
+                logger.info("repository_context: info")
                 continue
 
             code_search_results = hits
-            logger.info("RepoContext: search %r → %d hits", query, len(hits))
+            logger.info("repository_context: info")
             seen_paths: set[str] = set(target_files)
             for h in hits:
                 p = h.get("path", "")
@@ -833,18 +833,20 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
     # 4. Fetch file contents
     # ------------------------------------------------------------------
     for file_path in target_files[:_MAX_FILES]:
+        if not safe_path(file_path) or file_path not in tree_paths:
+            raise OperationError("patch_validation", "context_file_scope")
         try:
-            content = await gh.get_file_contents(owner, repo, file_path)
+            content = await gh.get_file_contents(owner, repo, file_path, ref=base_sha)
             if content is not None:
-                file_snippets[file_path] = content[:_FILE_CONTENT_CHARS]
-                logger.info(
-                    "RepoContext: fetched %s (%d chars)", file_path, len(file_snippets[file_path])
-                )
+                file_snippets[file_path] = content
+                logger.info("repository_context: info")
             else:
-                logger.info("RepoContext: no content for %s (404 or binary)", file_path)
+                logger.info("repository_context: info")
+        except OperationError:
+            raise
         except Exception as exc:
             msg = f"file read failed for {file_path}: {exc}"
-            logger.warning("RepoContext: %s", msg)
+            logger.warning("repository_context: warning")
             agent_errors.append(msg)
 
     # ------------------------------------------------------------------
@@ -855,10 +857,12 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
         recent_commits = await gh.get_recent_commits(
             owner, repo, path=primary_file, limit=_MAX_COMMITS
         )
-        logger.info("RepoContext: got %d commits (path=%s)", len(recent_commits), primary_file)
+        logger.info("repository_context: info")
+    except OperationError:
+        raise
     except Exception as exc:
         msg = f"commit fetch failed: {exc}"
-        logger.warning("RepoContext: %s", msg)
+        logger.warning("repository_context: warning")
         agent_errors.append(msg)
 
     # ------------------------------------------------------------------
@@ -870,18 +874,26 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
             related_issues = await gh.search_issues(
                 owner, repo, issue_query, max_results=_MAX_RELATED_ISSUES
             )
-            logger.info("RepoContext: got %d related issues", len(related_issues))
+            logger.info("repository_context: info")
+        except OperationError:
+            raise
         except Exception as exc:
             msg = f"issue search failed: {exc}"
-            logger.warning("RepoContext: %s", msg)
+            logger.warning("repository_context: warning")
             agent_errors.append(msg)
 
     # ------------------------------------------------------------------
     # Build output
     # ------------------------------------------------------------------
-    relevant_files = list(file_snippets.keys()) or target_files
+    if agent_errors:
+        raise OperationError("internal", "repository_context")
+    if not file_snippets:
+        raise OperationError("not_found", "repository_evidence")
+    relevant_files = list(file_snippets.keys())
 
     repo_context: dict[str, Any] = {
+        "base_branch": base_branch,
+        "base_sha": base_sha,
         "relevant_files": relevant_files,
         "file_snippets": file_snippets,
         "recent_commits": recent_commits,
@@ -896,12 +908,7 @@ async def gather_repo_context(state: WorkflowState) -> dict[str, Any]:
         },
     }
 
-    logger.info(
-        "RepoContext: done — files=%d snippets=%d commits=%d issues=%d "
-        "subsystems=%s framework=%s partial=%s",
-        len(relevant_files), len(file_snippets), len(recent_commits),
-        len(related_issues), subsystems, framework, repo_context["partial"],
-    )
+    logger.info("repository_context: info")
 
     result = {"repo_context": repo_context, "current_step": "repo_context_gathered"}
     await checkpoint("after_repo_context")

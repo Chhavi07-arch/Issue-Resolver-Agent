@@ -19,3 +19,16 @@ The live run used deterministic diagnosis and real GitHub APIs through a local s
 Replay with `uvx asciinema play evidence/walkthrough.cast`. It is not a recording of the original live writes.
 
 None of the synthetic URLs in test fixtures are live evidence.
+
+## Actual GitHub webhook delivery
+
+The stronger demonstration is [issue #16](https://github.com/Chhavi07-arch/issueops-sandbox/issues/16)
+→ [draft PR #17](https://github.com/Chhavi07-arch/issueops-sandbox/pull/17)
+→ [comment](https://github.com/Chhavi07-arch/issueops-sandbox/issues/16#issuecomment-7773294590).
+`live-webhook-demo.json` records the real GitHub delivery and GitHub-initiated redelivery, both HTTP 202.
+The redelivery receipt says `duplicate`, and the journal still has one job/attempt; remote verification finds one PR and one run-marked comment.
+`webhook-original-receipt.json`, `webhook-redelivery-receipt.json`, `webhook-pr-verification.json`, and `webhook-pr.diff` are independently retrieved API evidence. Header secrets are omitted. Delivery IDs are strings to preserve 64-bit integer precision.
+
+`ci-verified.json` records the successful GitHub Actions run for implementation commit `3e3960a`, including the 62-test suite, Docker build and container smoke check. The local Docker daemon did not respond; the container was verified in CI.
+
+`webhook-walkthrough.cast` is an additional real terminal recording inspecting the actual webhook evidence and PR #17. Both terminal recordings are read-only walkthroughs, not recordings of the write event itself. The temporary ngrok/server processes were stopped after capture.

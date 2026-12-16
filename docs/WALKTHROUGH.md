@@ -49,7 +49,7 @@ A local signed replay proves local ingestion and real integration operations. It
 
 If the script reports a pending retry, keep the service configured for the same durable database and demo base branch. Inspect its private run report. Repair credentials/permissions before `retry`; respect the maximum attempts. Preserve partial branches/PRs for reconciliation.
 
-The configured Azure model hostname failed DNS resolution during this session. The deterministic live demo uses an AST rule for a simple last-item index bug and makes no model-quality claim. The browser automation tool was unavailable; the walkthrough uses a real terminal recording instead.
+The configured Azure model hostname failed DNS resolution during this session. The deterministic live demo uses an AST rule for a simple last-item index bug and makes no model-quality claim. The browser automation tool was unavailable; the walkthrough uses real terminal recordings instead.
 
 ## Recorded walkthrough
 
@@ -60,3 +60,20 @@ uvx asciinema rec -c 'python -m scripts.record_walkthrough' evidence/new-walkthr
 ```
 
 The recording shows actual execution output. The writes themselves are evidenced by the confirmed issue, draft PR, diff, comment and private run journal. It does not replay the original creation event.
+
+## Reproduce actual GitHub-originated delivery
+
+The existing sandbox webhook (ID `624079328`) points at `https://barbecue-escapade-wildness.ngrok-free.dev/webhook/github`. The successful run restored this existing tunnel temporarily; its configuration/secret was not changed.
+
+Use isolated environment variables from section 2, explicitly set `DISABLE_LLM=true` for the deterministic fixture, set `TARGET_BASE_BRANCH` to the fixture branch and configure the matching webhook secret privately. Use a fresh persistent `DATABASE_PATH`. Then run these in separate terminals:
+
+```sh
+uvicorn issueops.app.main:app --host 127.0.0.1 --port 8765 --workers 1
+ngrok http http://127.0.0.1:8765 --url https://barbecue-escapade-wildness.ngrok-free.dev
+```
+
+Open a clearly labeled sandbox issue describing the fixture's last-element `IndexError`, as in issue #16. GitHub sends the signed event itself. Inspect the sandbox webhook delivery receipt and private run report; both should point to one run and the resulting draft PR. Use GitHub's Redeliver action on that delivery to demonstrate the `duplicate` receipt. The same delivery must keep one run/attempt and one draft PR/comment. Stop the temporary tunnel/server afterward. Do not claim permanent availability from this demo.
+
+```sh
+uvx asciinema play evidence/webhook-walkthrough.cast
+```

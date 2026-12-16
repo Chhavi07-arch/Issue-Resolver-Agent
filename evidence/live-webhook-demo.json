@@ -1,0 +1,108 @@
+{
+  "evidence_type": "LIVE GitHub-originated signed webhook through existing temporary ngrok tunnel; DETERMINISTIC AST diagnosis, no LLM",
+  "issue_url": "https://github.com/Chhavi07-arch/issueops-sandbox/issues/16",
+  "service_endpoint_during_demo": "https://barbecue-escapade-wildness.ngrok-free.dev",
+  "run_report": {
+    "run_id": "aa2770fc259a4449bbe862a909af541a",
+    "delivery_id": "6288ca4a-f959-11f1-9be1-8188269a1d48",
+    "status": "succeeded",
+    "attempts": 1,
+    "stage": "completed",
+    "dry_run": false,
+    "error": null,
+    "diagnosis_source": "deterministic",
+    "validation": {
+      "app.py": {
+        "passed": true,
+        "method": "python_ast",
+        "detail": "Syntax passed; behavioral correctness unverified",
+        "outcome": "passed"
+      }
+    },
+    "pr_url": "https://github.com/Chhavi07-arch/issueops-sandbox/pull/17",
+    "issue_comment_url": "https://github.com/Chhavi07-arch/issueops-sandbox/issues/16#issuecomment-7773294590",
+    "events": [
+      {
+        "stage": "plan",
+        "outcome": "planned",
+        "category": null,
+        "timestamp": 1797429774.57684
+      },
+      {
+        "stage": "analyze_issue",
+        "outcome": "analyzed",
+        "category": null,
+        "timestamp": 1797429774.5820348
+      },
+      {
+        "stage": "gather_repo_context",
+        "outcome": "repo_context_gathered",
+        "category": null,
+        "timestamp": 1797429777.8946948
+      },
+      {
+        "stage": "debug_root_cause",
+        "outcome": "debugged",
+        "category": null,
+        "timestamp": 1797429777.901397
+      },
+      {
+        "stage": "generate_fix_and_pr",
+        "outcome": "completed",
+        "category": null,
+        "timestamp": 1797429787.636846
+      },
+      {
+        "stage": "complete",
+        "outcome": "succeeded",
+        "category": null,
+        "timestamp": 1797429787.652728
+      }
+    ]
+  },
+  "diagnosis": {
+    "root_cause": "items[len(items)] indexes one past the last valid element; use negative indexing. Empty sequences still raise IndexError. This is a syntax-grounded proposal for review.",
+    "confidence": 0.85,
+    "suggested_fix_approach": "Use negative indexing for the last item.",
+    "escalate": false,
+    "reasoning": "Deterministic: AST last-item index rule; no model call.",
+    "relevant_files": [
+      "app.py"
+    ],
+    "suspected_symbols": [],
+    "repair_strategy": "Replace the out-of-range len index with -1, preserving empty-input IndexError.",
+    "diagnosis_confidence": 0.85,
+    "source": "deterministic"
+  },
+  "diffs": {
+    "app.py": "--- a/app.py\n+++ b/app.py\n@@ -1,3 +1,3 @@\n def get_last(items):\n     \"\"\"Return the last element; empty input raises IndexError.\"\"\"\n-    return items[len(items)]\n+    return items[-1]\n"
+  },
+  "original_receipt": {
+    "guid": "6288ca4a-f959-11f1-9be1-8188269a1d48",
+    "delivered_at": "2026-12-16T14:02:54.591Z",
+    "status": "OK",
+    "status_code": 202,
+    "event": "issues",
+    "action": "opened",
+    "redelivery": false,
+    "id": "3859951049278226432",
+    "response_payload": "{\"status\":\"accepted\",\"run_id\":\"aa2770fc259a4449bbe862a909af541a\"}"
+  },
+  "redelivery_receipt": {
+    "guid": "6288ca4a-f959-11f1-9be1-8188269a1d48",
+    "delivered_at": "2026-12-16T14:03:57.77Z",
+    "status": "OK",
+    "status_code": 202,
+    "event": "issues",
+    "action": "opened",
+    "redelivery": true,
+    "id": "3859951184926212096",
+    "response_payload": "{\"status\":\"duplicate\",\"run_id\":\"aa2770fc259a4449bbe862a909af541a\"}"
+  },
+  "matching_pr_count": 1,
+  "matching_comment_count": 1,
+  "durable_job_count": 1,
+  "main_unchanged": true,
+  "main_sha": "843ce93d6dc852dfa42bcd3f7d890e2f741b9654",
+  "permanent_deployment_claim": false
+}

@@ -1,0 +1,6 @@
+{
+  "temporary_receiver": "stopped",
+  "public_endpoint_status_after_capture": 404,
+  "ngrok_error_code": "ERR_NGROK_3200",
+  "permanent_deployment": false
+}

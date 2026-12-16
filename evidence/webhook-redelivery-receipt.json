@@ -1,0 +1,11 @@
+{
+  "guid": "6288ca4a-f959-11f1-9be1-8188269a1d48",
+  "delivered_at": "2026-12-16T14:03:57.77Z",
+  "status": "OK",
+  "status_code": 202,
+  "event": "issues",
+  "action": "opened",
+  "redelivery": true,
+  "id": "3859951184926212096",
+  "response_payload": "{\"status\":\"duplicate\",\"run_id\":\"aa2770fc259a4449bbe862a909af541a\"}"
+}

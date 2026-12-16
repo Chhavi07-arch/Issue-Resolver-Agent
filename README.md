@@ -55,9 +55,10 @@ If base or branch content changes during recovery, inspect the conflict. A parti
 
 ## Evidence and limitations
 
-[Sandbox issue #14](https://github.com/Chhavi07-arch/issueops-sandbox/issues/14) produced
-[draft PR #15](https://github.com/Chhavi07-arch/issueops-sandbox/pull/15), with a confirmed duplicate receipt and unchanged sandbox main. This run used real GitHub APIs, deterministic AST diagnosis and a local signed webhook replay. The configured Azure model endpoint did not resolve in DNS; live model access and public webhook delivery remain unverified.
+[Sandbox issue #16](https://github.com/Chhavi07-arch/issueops-sandbox/issues/16) produced
+[draft PR #17](https://github.com/Chhavi07-arch/issueops-sandbox/pull/17) through a real GitHub-originated signed webhook and a temporary session on the existing ngrok endpoint. GitHub redelivery returned the same run ID with no additional job, PR or comment. Sandbox main was unchanged. The run used deterministic AST diagnosis; the configured Azure model endpoint did not resolve in DNS. This is live integration evidence, not live model-quality or permanent-hosting evidence. An earlier [local-replay demo](evidence/live-demo.json) produced PR #15.
 
+The temporary public receiver/tunnel was stopped after evidence capture. CI verifies the Python suite and container build/startup; see [recorded CI results](evidence/ci-verified.json).
 
 See [the reproducible walkthrough](docs/WALKTHROUGH.md), [product scope](PRODUCT.md), and [evidence index](evidence/README.md). Evidence distinguishes local tests, simulated integrations, model-assisted live GitHub operations, and hosted webhook delivery.
 
